@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ENTRIX Booking Board – Admin</title>
+<style>
+:root{--navy:#0A1F44;--amber:#F2A900;--red:#D93025;--green:#1E8E3E;--bg:#F3F5F9;--line:#DDE2EA;--mute:#6B7280}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#111;font-size:14px}
+header{background:var(--navy);color:#fff;padding:10px 12px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:16px}header b span{color:var(--amber)}header small{display:block;font-size:11px;opacity:.8}
+select,input,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+button,.btn{font:inherit;border:0;border-radius:6px;padding:9px 13px;cursor:pointer;background:var(--navy);color:#fff;white-space:nowrap;text-decoration:none;display:inline-block;text-align:center}
+.amb{background:var(--amber)!important;color:var(--navy)!important;font-weight:600}.ghost{background:#fff!important;color:var(--navy)!important;border:1px solid var(--line)!important}
+.red{background:var(--red)!important}.green{background:var(--green)!important}.sm{padding:5px 9px!important;font-size:13px}
+main{padding:10px;max-width:1100px;margin:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:#fff;border-radius:8px;padding:9px 6px;text-align:center;border-top:4px solid var(--navy);cursor:pointer}
+.kpi .n{font-size:21px;font-weight:700}.kpi .l{font-size:11px;color:var(--mute)}
+.kpi.g{border-color:var(--green)}.kpi.g .n{color:var(--green)}.kpi.r{border-color:var(--red)}.kpi.r .n{color:var(--red)}.kpi.a{border-color:var(--amber)}
+.tools{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.tools input{flex:1 1 160px}.tools select{width:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;padding:7px 6px;font-weight:500;white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#F7F8FB}
+.sub{font-size:11px;color:var(--mute)}
+.tag{padding:2px 7px;border-radius:10px;font-size:11px;color:#fff;white-space:nowrap;display:inline-block}
+.t-paid{background:var(--green)}.t-trial{background:var(--navy)}.t-exp{background:var(--red)}.t-soon{background:var(--amber);color:var(--navy)}.t-blk{background:#555}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}.ov.on{display:flex}
+.box{background:#fff;width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:14px;max-height:92vh;overflow:auto}
+.box h3{color:var(--navy);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.f{margin-bottom:8px}.f label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acts{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.info{background:var(--bg);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.65}.info .k{color:var(--mute)}
+h4{color:var(--navy);margin:12px 0 6px;font-size:14px}
+.gate{max-width:380px;margin:40px auto;padding:0 14px}.panel{background:#fff;border-radius:8px;padding:14px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;display:none;z-index:30;max-width:90vw;text-align:center}
+.empty{text-align:center;color:var(--mute);padding:28px;background:#fff;border-radius:8px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(8,minmax(0,1fr))}.ov{align-items:center}.box{border-radius:12px}}
+</style>
+</head>
+<body>
+<header><div><b>ENTRIX <span>Booking Board</span> · Admin</b><small id="hsub"></small></div><div id="hbtn"></div></header>
+<main id="app"></main>
+<div class="ov" id="ov" onclick="if(event.target===this)closeOv()"><div class="box" id="box"></div></div>
+<div id="toast"></div>
+<script>
+/* ENTRIX BOOKING BOARD — ADMIN PANEL. Use the SAME values as index.html */
+const ADMIN_VERSION = '1.0.0';
+const FIREBASE_PROJECT = 'entrix-property-booking';
+const FIREBASE_API_KEY = 'AIzaSyCaBGcal7XUaIPtMocgVQpb9u6PignSdZM';
+const MAIL_DOMAIN = 'entrix-booking.app';
+const APP_URL = 'https://chandresh993-del.github.io/Entrix-Booking-Board/';
+const MODES=['UPI','Cash','NEFT/RTGS','Cheque','Other'];
+
+const $=id=>document.getElementById(id), v=id=>{const e=$(id);return e?e.value.trim():''};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const dt=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-';
+const ago=ms=>{if(!ms)return'never';const d=Math.floor((Date.now()-ms)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const mob10=m=>{m=String(m||'').replace(/\D/g,'');if(m.length===12&&m.startsWith('91'))m=m.slice(2);return/^[6-9]\d{9}$/.test(m)?m:''};
+const wa=(m,t)=>'https://wa.me/91'+m+'?text='+encodeURIComponent(t);
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800)}
+function openOv(h){$('box').innerHTML=h;$('ov').classList.add('on')}
+function closeOv(){$('ov').classList.remove('on')}
+function confirmBox(msg,yes,label='Yes',cls='red'){openOv(`<h3>Confirm</h3><div>${msg}</div><div class="acts"><button class="ghost" onclick="closeOv()">No</button><button class="${cls}" id="cYes">${label}</button></div>`);$('cYes').onclick=()=>{closeOv();yes()}}
+
+/* ---------- auth + firestore REST ---------- */
+let A={refresh:null,email:''},AT={t:null,exp:0},CL=[],fil='all',q='';
+try{A=JSON.parse(localStorage.getItem('bbAdmin'))||A}catch(e){}
+const saveA=()=>{try{localStorage.setItem('bbAdmin',JSON.stringify(A))}catch(e){}};
+async function authCall(path,body){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+path+'?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||'AUTH_'+r.status);return j}
+async function idToken(){
+  if(AT.t&&Date.now()<AT.exp-60000)return AT.t;if(!A.refresh)throw new Error('NO_LOGIN');
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(A.refresh)});
+  const j=await r.json().catch(()=>({}));if(!r.ok){A.refresh=null;saveA();throw new Error('NO_LOGIN')}
+  AT={t:j.id_token,exp:Date.now()+(+j.expires_in||3600)*1000};A.refresh=j.refresh_token;saveA();return AT.t}
+const FSB=()=>`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+async function fs(method,path,body,query=''){
+  const r=await fetch(`${FSB()}/${path}?key=${FIREBASE_API_KEY}${query}`,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+await idToken()},body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==='GET')return null;const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(r.status===403?'Permission denied – is this the admin account and are the rules published?':(j.error?.message||'HTTP '+r.status));e.status=r.status;throw e}return j}
+function toV(x){if(x===null||x===undefined)return{nullValue:null};if(x instanceof Date)return{timestampValue:x.toISOString()};if(Array.isArray(x))return{arrayValue:x.length?{values:x.map(toV)}:{}};
+  if(typeof x==='boolean')return{booleanValue:x};if(typeof x==='number')return Number.isInteger(x)?{integerValue:String(x)}:{doubleValue:x};if(typeof x==='object')return{mapValue:{fields:toF(x)}};return{stringValue:String(x)}}
+function toF(o){const f={};for(const k in o)f[k]=toV(o[k]);return f}
+function fromV(v){if('stringValue'in v)return v.stringValue;if('integerValue'in v)return+v.integerValue;if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;
+  if('timestampValue'in v)return new Date(v.timestampValue).getTime();if('nullValue'in v)return null;if('arrayValue'in v)return(v.arrayValue.values||[]).map(fromV);if('mapValue'in v)return fromF(v.mapValue.fields||{});return null}
+function fromF(f){const o={};for(const k in f||{})o[k]=fromV(f[k]);return o}
+const mask=keys=>keys.map(k=>'&updateMask.fieldPaths='+k).join('');
+async function patchLic(cid,obj){await fs('PATCH','licenses/'+cid,{fields:toF(obj)},mask(Object.keys(obj))+'&currentDocument.exists=true')}
+
+/* ---------- login ---------- */
+function loginView(){
+  $('hbtn').innerHTML='';$('hsub').textContent='v'+ADMIN_VERSION;
+  $('app').innerHTML=`<div class="gate"><div class="panel"><h3 style="color:var(--navy);margin-bottom:10px">Admin login</h3>
+  ${FIREBASE_PROJECT&&FIREBASE_API_KEY?'':'<div class="info" style="margin-bottom:8px;color:var(--red)">Fill FIREBASE_PROJECT and FIREBASE_API_KEY at the top of admin.html.</div>'}
+  <div class="f"><label>Admin email</label><input id="aE" type="email" value="${esc(A.email)}"></div>
+  <div class="f"><label>Password</label><input id="aP" type="password" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+  <div class="acts"><button class="amb" id="aGo" onclick="doAdminLogin()">Login</button></div></div></div>`}
+async function doAdminLogin(){
+  $('aGo').disabled=true;
+  try{const j=await authCall('signInWithPassword',{email:v('aE'),password:$('aP').value,returnSecureToken:true});
+    A={refresh:j.refreshToken,email:v('aE'),uid:j.localId};AT={t:j.idToken,exp:Date.now()+(+j.expiresIn||3600)*1000};saveA();await loadAll()}
+  catch(e){$('aGo').disabled=false;toast(/INVALID|NOT_FOUND/.test(e.message)?'Wrong email or password':e.message)}}
+function logoutAdmin(){A={refresh:null,email:A.email};AT={t:null,exp:0};saveA();loginView()}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  $('app').innerHTML='<div class="empty">Loading clients…</div>';
+  try{let out=[],tok='';
+    do{const j=await fs('GET','licenses',null,'&pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''));
+      (j.documents||[]).forEach(d=>out.push(Object.assign(fromF(d.fields),{cid:d.name.split('/').pop()})));tok=j.nextPageToken||''}while(tok);
+    CL=out;render()}
+  catch(e){if(e.message==='NO_LOGIN')return loginView();$('app').innerHTML=`<div class="empty">${esc(e.message)}<br><br><button onclick="loadAll()">Retry</button> <button class="ghost" onclick="logoutAdmin()">Logout</button></div>`}
+}
+const days=c=>Math.ceil((c.expiry-Date.now())/864e5);
+function status(c){if(c.blocked)return['blk','Blocked'];const d=days(c);if(d<=0)return['exp','Expired'];if(d<=7)return['soon',(c.plan==='paid'?'Paid':'Trial')+' · '+d+'d left'];return c.plan==='paid'?['paid','Paid']:['trial','Trial']}
+const paidTotal=c=>(c.history||[]).reduce((s,h)=>s+(+h.amount||0),0);
+const allPays=()=>CL.flatMap(c=>(c.history||[]).map(h=>Object.assign({c},h)));
+function match(c){const d=days(c);
+  if(fil==='paid'&&!(c.plan==='paid'&&d>0&&!c.blocked))return false;if(fil==='trial'&&!(c.plan==='trial'&&d>0&&!c.blocked))return false;
+  if(fil==='soon'&&!(d>0&&d<=7&&!c.blocked))return false;if(fil==='exp'&&!(d<=0&&!c.blocked))return false;if(fil==='blk'&&!c.blocked)return false;
+  if(q){const k=q.toLowerCase();if(!(c.company+' '+c.owner+' '+c.phone+' '+c.city).toLowerCase().includes(k))return false}return true}
+
+function render(){
+  $('hsub').textContent=A.email+' · v'+ADMIN_VERSION;
+  $('hbtn').innerHTML='<button class="ghost sm" onclick="loadAll()">⟳</button> <button class="ghost sm" onclick="logoutAdmin()">Logout</button>';
+  const act=CL.filter(c=>!c.blocked&&days(c)>0),ym=todayISO().slice(0,7);
+  const k={all:CL.length,paid:act.filter(c=>c.plan==='paid').length,trial:act.filter(c=>c.plan==='trial').length,soon:act.filter(c=>days(c)<=7).length,
+    exp:CL.filter(c=>!c.blocked&&days(c)<=0).length,blk:CL.filter(c=>c.blocked).length};
+  const ps=allPays(),revM=ps.filter(h=>(h.date||'').startsWith(ym)).reduce((s,h)=>s+(+h.amount||0),0),revT=ps.reduce((s,h)=>s+(+h.amount||0),0);
+  let rows=CL.filter(match).sort((a,b)=>a.expiry-b.expiry);
+  $('app').innerHTML=`
+  <div class="kpis">
+   <div class="kpi" onclick="fil='all';render()"><div class="n">${k.all}</div><div class="l">Clients</div></div>
+   <div class="kpi g" onclick="fil='paid';render()"><div class="n">${k.paid}</div><div class="l">Paid active</div></div>
+   <div class="kpi" onclick="fil='trial';render()"><div class="n">${k.trial}</div><div class="l">On trial</div></div>
+   <div class="kpi a" onclick="fil='soon';render()"><div class="n">${k.soon}</div><div class="l">Expiring ≤7d</div></div>
+   <div class="kpi r" onclick="fil='exp';render()"><div class="n">${k.exp}</div><div class="l">Expired</div></div>
+   <div class="kpi" onclick="fil='blk';render()"><div class="n">${k.blk}</div><div class="l">Blocked</div></div>
+   <div class="kpi g" onclick="payList()"><div class="n" style="font-size:16px">${inr(revM)}</div><div class="l">Received this month</div></div>
+   <div class="kpi g" onclick="payList()"><div class="n" style="font-size:16px">${inr(revT)}</div><div class="l">Total received</div></div>
+  </div>
+  <div class="tools">
+   <select onchange="fil=this.value;render()">${[['all','All clients'],['paid','Paid active'],['trial','On trial'],['soon','Expiring ≤7 days'],['exp','Expired'],['blk','Blocked']].map(([a,b])=>`<option value="${a}" ${fil===a?'selected':''}>${b}</option>`).join('')}</select>
+   <input id="qIn" placeholder="Search company / owner / mobile / city" value="${esc(q)}" oninput="q=this.value;render();const e=$('qIn');e.focus();e.setSelectionRange(e.value.length,e.value.length)">
+   <button class="amb" onclick="newForm()">+ New client</button>
+   <button class="ghost" onclick="payList()">Payments</button>
+   <button class="ghost" onclick="exportClients()">CSV</button>
+  </div>
+  ${rows.length?`<div class="scroll"><table><tr><th>Company</th><th>Status</th><th>Valid till</th><th>Last active</th><th class="r">Units / Booked</th><th class="r">Paid to ENTRIX</th></tr>
+  ${rows.map(c=>{const[s,t]=status(c),u=c.usage||{};return`<tr class="click" onclick="detail('${c.cid}')"><td><b>${esc(c.company)}</b><div class="sub">${esc(c.owner)} · ${esc(c.phone)}${c.city?' · '+esc(c.city):''}</div></td>
+   <td><span class="tag t-${s}">${t}</span></td><td class="nw">${dt(c.expiry)}</td><td class="nw">${ago(c.lastSeen)}</td><td class="r">${u.units??'-'} / ${u.booked??'-'}</td><td class="r">${inr(paidTotal(c))}</td></tr>`}).join('')}</table></div>`:'<div class="empty">No clients here.</div>'}`;
+}
+
+/* ---------- client detail ---------- */
+const C=cid=>CL.find(c=>c.cid===cid);
+function detail(cid){const c=C(cid),[s,t]=status(c),u=c.usage||{},h=[...(c.history||[])].reverse();
+  openOv(`<h3>${esc(c.company)}<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  <div class="info"><span class="k">Owner:</span> ${esc(c.owner)} · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>${c.city?' · '+esc(c.city):''}<br>
+  <span class="k">Status:</span> <span class="tag t-${s}">${t}</span> · <span class="k">Valid till:</span> <b>${dt(c.expiry)}</b> (${days(c)>0?days(c)+' days left':'expired '+(-days(c))+' days ago'})<br>
+  <span class="k">Registered:</span> ${dt(c.created)} · <span class="k">Last active:</span> ${ago(c.lastSeen)}${u.ver?' · app v'+esc(u.ver):''}<br>
+  <span class="k">Usage:</span> ${u.projects??0} projects · ${u.units??0} units · ${u.booked??0} booked · ${u.users??0} users<br>
+  <span class="k">Their bookings:</span> ${inr(u.value)} value · ${inr(u.received)} received${c.note?`<br><span class="k">Note:</span> ${esc(c.note)}`:''}</div>
+  <div class="acts" style="justify-content:flex-start">
+   <button class="green" onclick="extendForm('${cid}')">Extend + record payment</button>
+   <button class="ghost" onclick="dateForm('${cid}')">Set end date</button>
+   <button class="ghost" onclick="toggleBlock('${cid}')">${c.blocked?'Unblock':'Block'}</button>
+   <button class="ghost" onclick="resetForm('${cid}')">Reset password</button>
+   <button class="ghost" onclick="noteForm('${cid}')">Note</button>
+   <button class="ghost" onclick="viewData('${cid}')">View their data</button>
+   <a class="btn ghost" target="_blank" rel="noopener" href="${wa(c.phone,`Namaste ${c.owner}, your ENTRIX Booking Board ${c.plan==='trial'?'free trial':'subscription'} for ${c.company} ${days(c)>0?'ends on '+dt(c.expiry):'expired on '+dt(c.expiry)}. Please renew to continue adding bookings and payments. – ENTRIX Innovation, 95525 52667`)}">WhatsApp reminder</a>
+  </div>
+  <h4>Payment history (${inr(paidTotal(c))})</h4>
+  ${h.length?`<div class="scroll"><table><tr><th>Date</th><th>Period</th><th>Mode / Ref</th><th class="r">Amount</th></tr>${h.map(x=>`<tr><td class="nw">${esc(x.date)}</td><td>${x.months?x.months+' mo':''}${x.to?'<div class="sub">to '+dt(x.to)+'</div>':''}</td><td>${esc(x.mode||'')} ${esc(x.ref||'')}${x.note?'<div class="sub">'+esc(x.note)+'</div>':''}</td><td class="r">${inr(x.amount)}</td></tr>`).join('')}</table></div>`:'<div class="sub">No payments yet.</div>'}`)}
+function addMonths(ms,m){const d=new Date(ms);const day=d.getDate();d.setMonth(d.getMonth()+m);if(d.getDate()<day)d.setDate(0);return d.getTime()}
+function extendForm(cid){const c=C(cid),from=Math.max(c.expiry,Date.now());
+  openOv(`<h3>Extend · ${esc(c.company)}<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="info" style="margin-bottom:8px">Extends from <b>${dt(from)}</b> (${c.expiry>Date.now()?'current end date':'today, as it has expired'}).</div>
+  <div class="two"><div class="f"><label>Period</label><select id="eM" onchange="$('eTo').textContent=dt(addMonths(${from},+this.value))">${[1,3,6,12,24].map(m=>`<option value="${m}" ${m===12?'selected':''}>${m} month${m>1?'s':''}</option>`).join('')}</select></div>
+  <div class="f"><label>New end date</label><div style="padding:9px 0"><b id="eTo">${dt(addMonths(from,12))}</b></div></div></div>
+  <div class="two"><div class="f"><label>Amount received (₹)</label><input id="eA" type="number" inputmode="decimal"></div><div class="f"><label>Date received</label><input id="eD" type="date" value="${todayISO()}"></div></div>
+  <div class="two"><div class="f"><label>Mode</label><select id="eMo">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div><div class="f"><label>UTR / Cheque / Ref</label><input id="eR"></div></div>
+  <div class="f"><label>Note</label><input id="eN" placeholder="e.g. Invoice no., discount"></div>
+  <div class="acts"><button class="green" id="eGo" onclick="doExtend('${cid}')">Save</button></div>`)}
+async function doExtend(cid){const c=C(cid),m=+v('eM'),from=Math.max(c.expiry,Date.now()),to=addMonths(from,m);
+  $('eGo').disabled=true;
+  const h=[...(c.history||[]).map(x=>Object.assign({},x,{from:x.from?new Date(x.from):null,to:x.to?new Date(x.to):null})),{date:v('eD')||todayISO(),months:m,amount:+v('eA')||0,mode:v('eMo'),ref:v('eR'),note:v('eN'),from:new Date(from),to:new Date(to),by:A.email}];
+  try{await patchLic(cid,{expiry:new Date(to),plan:'paid',history:h});Object.assign(c,{expiry:to,plan:'paid',history:h.map(x=>Object.assign({},x,{from:+x.from||x.from,to:+x.to||x.to}))});render();detail(cid);toast('Extended till '+dt(to))}
+  catch(e){$('eGo').disabled=false;toast(e.message)}}
+function dateForm(cid){const c=C(cid);
+  openOv(`<h3>Set end date<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="two"><div class="f"><label>Valid till</label><input id="sD" type="date" value="${new Date(c.expiry).toISOString().slice(0,10)}"></div><div class="f"><label>Plan</label><select id="sP"><option value="trial">Trial</option><option value="paid" ${c.plan==='paid'?'selected':''}>Paid</option></select></div></div>
+  <div class="info">Use this to correct a date or give extra free days. Payments are recorded with “Extend + record payment”.</div>
+  <div class="acts"><button onclick="doDate('${cid}')">Save</button></div>`)}
+async function doDate(cid){const c=C(cid),d=v('sD');if(!d)return toast('Pick a date');const ms=new Date(d+'T23:59:00').getTime();
+  try{await patchLic(cid,{expiry:new Date(ms),plan:v('sP')});Object.assign(c,{expiry:ms,plan:v('sP')});render();detail(cid);toast('Saved')}catch(e){toast(e.message)}}
+function toggleBlock(cid){const c=C(cid);
+  confirmBox(c.blocked?`Unblock <b>${esc(c.company)}</b>?`:`Block <b>${esc(c.company)}</b>? Their app becomes view-only immediately.`,async()=>{
+    try{await patchLic(cid,{blocked:!c.blocked});c.blocked=!c.blocked;render();detail(cid);toast(c.blocked?'Blocked':'Unblocked')}catch(e){toast(e.message)}},c.blocked?'Unblock':'Block',c.blocked?'green':'red')}
+function noteForm(cid){const c=C(cid);openOv(`<h3>Note<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3><div class="f"><textarea id="nT" rows="4">${esc(c.note||'')}</textarea></div><div class="acts"><button onclick="doNote('${cid}')">Save</button></div>`)}
+async function doNote(cid){const c=C(cid);try{await patchLic(cid,{note:v('nT')});c.note=v('nT');detail(cid)}catch(e){toast(e.message)}}
+const rndPw=()=>Math.random().toString(36).slice(2,6)+Math.floor(1000+Math.random()*9000);
+function resetForm(cid){const c=C(cid);
+  openOv(`<h3>Reset password<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="info" style="margin-bottom:8px">Sets a new company login password for <b>${esc(c.phone)}</b>. All their phones must log in again. Data is not touched.</div>
+  <div class="f"><label>New password (min 6)</label><input id="rP" value="${rndPw()}"></div>
+  <div class="acts"><button class="red" id="rGo" onclick="doReset('${cid}')">Reset</button></div>`)}
+async function doReset(cid){const c=C(cid),pw=v('rP');if(pw.length<6)return toast('Min 6 characters');$('rGo').disabled=true;
+  try{const email=c.phone+'.'+Math.random().toString(36).slice(2,6)+'@'+MAIL_DOMAIN;
+    const j=await authCall('signUp',{email,password:pw,returnSecureToken:true});
+    await patchLic(cid,{uids:[j.localId]});
+    await fs('PATCH','logins/'+c.phone,{fields:toF({email,cid})});
+    c.uids=[j.localId];
+    openOv(`<h3>Password reset</h3><div class="info">Login mobile: <b>${esc(c.phone)}</b><br>New password: <b>${esc(pw)}</b></div>
+    <div class="acts"><button class="ghost" onclick="detail('${cid}')">Back</button><a class="btn green" target="_blank" rel="noopener" href="${wa(c.phone,`ENTRIX Booking Board – your password has been reset.\nLogin mobile: ${c.phone}\nNew password: ${pw}\nApp: ${APP_URL}\nPlease change it in More → Subscription & company login.`)}">Send on WhatsApp</a></div>`)}
+  catch(e){$('rGo').disabled=false;toast(e.message)}}
+async function viewData(cid){const c=C(cid);openOv('<div class="empty">Loading…</div>');
+  try{const j=await fs('GET','companies/'+cid);if(!j)return openOv(`<h3>${esc(c.company)}<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3><div class="empty">No data yet.</div>`);
+    const d=JSON.parse(j.fields.data.stringValue),al=a=>(a||[]).filter(x=>!x.deleted),bk=al(d.bookings).filter(b=>b.status==='active'),pay=al(d.payments);
+    const rows=al(d.buildings).map(l=>{const us=al(d.flats).filter(p=>p.layoutId===l.id),ids=new Set(us.map(p=>p.id)),b=bk.filter(x=>ids.has(x.plotId)),bid=new Set(b.map(x=>x.id));
+      return{l,n:us.length,b:b.length,val:b.reduce((s,x)=>s+(+x.amount||0),0),rec:pay.filter(y=>bid.has(y.bookingId)).reduce((s,y)=>s+(+y.amount||0),0)}});
+    openOv(`<h3>${esc(c.company)} – data<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+    <div class="info" style="margin-bottom:8px">Read-only view. Last saved ${j.updateTime?new Date(j.updateTime).toLocaleString('en-IN'):'-'}.</div>
+    <div class="scroll"><table><tr><th>Project</th><th class="r">Units</th><th class="r">Booked</th><th class="r">Value</th><th class="r">Received</th></tr>${rows.map(x=>`<tr><td>${esc(x.l.name)}<div class="sub">${x.l.kind==='plot'?'Layout':'Building'}</div></td><td class="r">${x.n}</td><td class="r">${x.b}</td><td class="r">${inr(x.val)}</td><td class="r">${inr(x.rec)}</td></tr>`).join('')||'<tr><td colspan="5">No projects</td></tr>'}</table></div>
+    <h4>Users</h4><div class="info">${al(d.users).map(u=>`${esc(u.name)} (${u.role==='owner'?'Owner':'Sales'})${u.active===false?' – blocked':''}`).join('<br>')}</div>
+    <h4>Recent activity</h4><div class="info">${(d.log||[]).slice(-12).reverse().map(x=>`${new Date(x.t).toLocaleDateString('en-IN')} · ${esc(x.by)}: ${esc(x.msg)}`).join('<br>')||'-'}</div>`)}
+  catch(e){toast(e.message);detail(cid)}}
+
+/* ---------- new client (made by ENTRIX) ---------- */
+function newForm(){
+  openOv(`<h3>New client<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  <div class="f"><label>Company name *</label><input id="nCo"></div>
+  <div class="two"><div class="f"><label>Owner name *</label><input id="nOw"></div><div class="f"><label>City</label><input id="nCi"></div></div>
+  <div class="two"><div class="f"><label>Mobile (login) *</label><input id="nMo" type="tel" inputmode="numeric"></div><div class="f"><label>Password *</label><input id="nPw" value="${rndPw()}"></div></div>
+  <div class="two"><div class="f"><label>Owner PIN in app</label><input id="nPin" value="1234" inputmode="numeric" maxlength="6"></div><div class="f"><label>Plan</label><select id="nPl" onchange="$('nPay').style.display=this.value==='trial'?'none':''"><option value="trial">Free trial 15 days</option><option value="1">Paid 1 month</option><option value="3">Paid 3 months</option><option value="6">Paid 6 months</option><option value="12" selected>Paid 12 months</option></select></div></div>
+  <div id="nPay"><div class="two"><div class="f"><label>Amount received (₹)</label><input id="nAm" type="number" inputmode="decimal"></div><div class="f"><label>Mode</label><select id="nMd">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div></div>
+  <div class="f"><label>UTR / Ref</label><input id="nRf"></div></div>
+  <div class="acts"><button class="amb" id="nGo" onclick="doNew()">Create client</button></div>`)}
+async function doNew(){
+  const co=v('nCo'),ow=v('nOw'),m=mob10(v('nMo')),pw=v('nPw'),pin=v('nPin')||'1234',pl=v('nPl');
+  if(!co||!ow||!m)return toast('Company, owner and a valid mobile are needed');if(pw.length<6)return toast('Password min 6');if(!/^\d{4,6}$/.test(pin))return toast('PIN 4–6 digits');
+  $('nGo').disabled=true;
+  try{
+    const ex=await fetch(`${FSB()}/logins/${m}?key=${FIREBASE_API_KEY}`);if(ex.status===200)throw new Error('This mobile is already registered');
+    const email=m+'@'+MAIL_DOMAIN;let j;
+    try{j=await authCall('signUp',{email,password:pw,returnSecureToken:true})}catch(e){if(!/EMAIL_EXISTS/.test(e.message))throw e;
+      const e2=m+'.'+Math.random().toString(36).slice(2,6)+'@'+MAIL_DOMAIN;j=await authCall('signUp',{email:e2,password:pw,returnSecureToken:true});j.email=e2}
+    const cid=j.localId,mail=j.email||email,now=Date.now(),paid=pl!=='trial',to=paid?addMonths(now,+pl):now+15*864e5;
+    const hist=paid?[{date:todayISO(),months:+pl,amount:+v('nAm')||0,mode:v('nMd'),ref:v('nRf'),note:'New client',from:new Date(now),to:new Date(to),by:A.email}]:[];
+    await fs('PATCH','licenses/'+cid,{fields:toF({uids:[cid],company:co,owner:ow,phone:m,city:v('nCi'),plan:paid?'paid':'trial',expiry:new Date(to),blocked:false,created:new Date(),history:hist,note:'Created by ENTRIX',lastSeen:null,usage:{}})},'&currentDocument.exists=false');
+    await fs('PATCH','logins/'+m,{fields:toF({email:mail,cid})},'&currentDocument.exists=false');
+    const t=Date.now(),id=()=>t.toString(36)+Math.random().toString(36).slice(2,7);
+    const data={company:{name:co,addr:v('nCi'),phone:m,updatedAt:t},users:[{id:id(),name:ow,role:'owner',pin,mobile:m,active:true,updatedAt:t}],buildings:[],flats:[],bookings:[],payments:[],log:[{id:id(),t,by:'ENTRIX',msg:'Account created by ENTRIX',updatedAt:t}]};
+    await fs('PATCH','companies/'+cid,{fields:{data:{stringValue:JSON.stringify(data)},savedAt:{timestampValue:new Date().toISOString()},company:{stringValue:co}}},'&currentDocument.exists=false');
+    await loadAll();
+    openOv(`<h3>Client created</h3><div class="info"><b>${esc(co)}</b><br>Login mobile: <b>${m}</b><br>Password: <b>${esc(pw)}</b><br>Owner PIN: <b>${esc(pin)}</b><br>Valid till: ${dt(to)}</div>
+    <div class="acts"><button class="ghost" onclick="closeOv()">Close</button><a class="btn green" target="_blank" rel="noopener" href="${wa(m,`Welcome to ENTRIX Booking Board!\nCompany: ${co}\nApp: ${APP_URL}\nLogin mobile: ${m}\nPassword: ${pw}\nOwner PIN: ${pin}\nValid till: ${dt(to)}\n– ENTRIX Innovation, 95525 52667`)}">Send on WhatsApp</a></div>`)}
+  catch(e){$('nGo').disabled=false;toast(e.message)}}
+
+/* ---------- payments & export ---------- */
+function payList(){const ps=allPays().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  openOv(`<h3>Payments received (${inr(ps.reduce((s,h)=>s+(+h.amount||0),0))})<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  ${ps.length?`<div class="scroll"><table><tr><th>Date</th><th>Client</th><th>Mode / Ref</th><th class="r">Amount</th></tr>${ps.map(h=>`<tr class="click" onclick="detail('${h.c.cid}')"><td class="nw">${esc(h.date)}</td><td>${esc(h.c.company)}<div class="sub">${h.months?h.months+' months':''}</div></td><td>${esc(h.mode||'')} ${esc(h.ref||'')}</td><td class="r">${inr(h.amount)}</td></tr>`).join('')}</table></div>`:'<div class="empty">No payments yet.</div>'}
+  <div class="acts"><button class="ghost" onclick="exportPays()">CSV</button></div>`)}
+function csv(rows,name){const s=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+s],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function exportClients(){csv([['Company','Owner','Mobile','City','Plan','Status','Valid till','Registered','Last active','Projects','Units','Booked','Paid to ENTRIX','Note'],...CL.map(c=>{const u=c.usage||{};return[c.company,c.owner,c.phone,c.city,c.plan,status(c)[1],dt(c.expiry),dt(c.created),c.lastSeen?dt(c.lastSeen):'',u.projects,u.units,u.booked,paidTotal(c),c.note]})],'booking-board-clients.csv')}
+function exportPays(){csv([['Date','Company','Mobile','Months','Amount','Mode','Ref','Note','Period to'],...allPays().map(h=>[h.date,h.c.company,h.c.phone,h.months,h.amount,h.mode,h.ref,h.note,h.to?dt(h.to):''])],'booking-board-payments.csv')}
+
+if(A.refresh)loadAll();else loginView();
+</script>
+</body>
+</html>
