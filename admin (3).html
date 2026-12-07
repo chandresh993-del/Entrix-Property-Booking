@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ENTRIX Property Booking – Admin</title>
+<style>
+:root{--navy:#0A1F44;--amber:#F2A900;--red:#D93025;--green:#1E8E3E;--bg:#F3F5F9;--line:#DDE2EA;--mute:#6B7280}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#111;font-size:14px}
+header{background:var(--navy);color:#fff;padding:10px 12px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:16px}header b span{color:var(--amber)}header small{display:block;font-size:11px;opacity:.8}
+select,input,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+button,.btn{font:inherit;border:0;border-radius:6px;padding:9px 13px;cursor:pointer;background:var(--navy);color:#fff;white-space:nowrap;text-decoration:none;display:inline-block;text-align:center}
+.amb{background:var(--amber)!important;color:var(--navy)!important;font-weight:600}.ghost{background:#fff!important;color:var(--navy)!important;border:1px solid var(--line)!important}
+.red{background:var(--red)!important}.green{background:var(--green)!important}.sm{padding:5px 9px!important;font-size:13px}
+main{padding:10px;max-width:1100px;margin:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:#fff;border-radius:8px;padding:9px 6px;text-align:center;border-top:4px solid var(--navy);cursor:pointer}
+.kpi .n{font-size:21px;font-weight:700}.kpi .l{font-size:11px;color:var(--mute)}
+.kpi.g{border-color:var(--green)}.kpi.g .n{color:var(--green)}.kpi.r{border-color:var(--red)}.kpi.r .n{color:var(--red)}.kpi.a{border-color:var(--amber)}
+.tools{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.tools input{flex:1 1 160px}.tools select{width:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;padding:7px 6px;font-weight:500;white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#F7F8FB}
+.sub{font-size:11px;color:var(--mute)}
+.tag{padding:2px 7px;border-radius:10px;font-size:11px;color:#fff;white-space:nowrap;display:inline-block}
+.t-paid{background:var(--green)}.t-trial{background:var(--navy)}.t-exp{background:var(--red)}.t-soon{background:var(--amber);color:var(--navy)}.t-blk{background:#555}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}.ov.on{display:flex}
+.box{background:#fff;width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:14px;max-height:92vh;overflow:auto}
+.box h3{color:var(--navy);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.f{margin-bottom:8px}.f label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acts{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.info{background:var(--bg);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.65}.info .k{color:var(--mute)}
+h4{color:var(--navy);margin:12px 0 6px;font-size:14px}
+.gate{max-width:380px;margin:40px auto;padding:0 14px}.panel{background:#fff;border-radius:8px;padding:14px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;display:none;z-index:30;max-width:90vw;text-align:center}
+.empty{text-align:center;color:var(--mute);padding:28px;background:#fff;border-radius:8px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(8,minmax(0,1fr))}.ov{align-items:center}.box{border-radius:12px}}
+</style>
+</head>
+<body>
+<header><div style="display:flex;align-items:center;gap:10px"><img id="hlogo" alt="ENTRIX" style="height:34px;width:auto"><div><b><span>Property Booking</span> · Admin</b><small id="hsub"></small></div></div><div id="hbtn"></div></header>
+<main id="app"></main>
+<div class="ov" id="ov" onclick="if(event.target===this)closeOv()"><div class="box" id="box"></div></div>
+<div id="toast"></div>
+<script>
+/* ENTRIX PROPERTY BOOKING — ADMIN PANEL. Use the SAME values as index.html */
+const ADMIN_VERSION = '1.0.2';
+const FIREBASE_PROJECT = 'entrix-property-booking';
+const FIREBASE_API_KEY = 'AIzaSyCaBGcal7XUaIPtMocgVQpb9u6PignSdZM';
+const MAIL_DOMAIN = 'entrix-booking.app';
+const APP_URL = 'https://chandresh993-del.github.io/Entrix-Booking-Board/';
+const MODES=['UPI','Cash','NEFT/RTGS','Cheque','Other'];
+const ENTRIX_LOGO = 'data:image/webp;base64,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';
+
+const $=id=>document.getElementById(id), v=id=>{const e=$(id);return e?e.value.trim():''};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const dt=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-';
+const ago=ms=>{if(!ms)return'never';const d=Math.floor((Date.now()-ms)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const mob10=m=>{m=String(m||'').replace(/\D/g,'');if(m.length===12&&m.startsWith('91'))m=m.slice(2);return/^[6-9]\d{9}$/.test(m)?m:''};
+const wa=(m,t)=>'https://wa.me/91'+m+'?text='+encodeURIComponent(t);
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800)}
+function openOv(h){$('box').innerHTML=h;$('ov').classList.add('on')}
+function closeOv(){$('ov').classList.remove('on')}
+function confirmBox(msg,yes,label='Yes',cls='red'){openOv(`<h3>Confirm</h3><div>${msg}</div><div class="acts"><button class="ghost" onclick="closeOv()">No</button><button class="${cls}" id="cYes">${label}</button></div>`);$('cYes').onclick=()=>{closeOv();yes()}}
+
+/* ---------- auth + firestore REST ---------- */
+let A={refresh:null,email:''},AT={t:null,exp:0},CL=[],fil='all',q='',CFG={trialDays:15,allowSignup:true};
+try{A=JSON.parse(localStorage.getItem('bbAdmin'))||A}catch(e){}
+const saveA=()=>{try{localStorage.setItem('bbAdmin',JSON.stringify(A))}catch(e){}};
+async function authCall(path,body){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+path+'?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||'AUTH_'+r.status);return j}
+async function idToken(){
+  if(AT.t&&Date.now()<AT.exp-60000)return AT.t;if(!A.refresh)throw new Error('NO_LOGIN');
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(A.refresh)});
+  const j=await r.json().catch(()=>({}));if(!r.ok){A.refresh=null;saveA();throw new Error('NO_LOGIN')}
+  AT={t:j.id_token,exp:Date.now()+(+j.expires_in||3600)*1000};A.refresh=j.refresh_token;saveA();return AT.t}
+const FSB=()=>`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+async function fs(method,path,body,query=''){
+  const r=await fetch(`${FSB()}/${path}?key=${FIREBASE_API_KEY}${query}`,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+await idToken()},body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==='GET')return null;const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(r.status===403?'Permission denied – is this the admin account and are the rules published?':(j.error?.message||'HTTP '+r.status));e.status=r.status;throw e}return j}
+function toV(x){if(x===null||x===undefined)return{nullValue:null};if(x instanceof Date)return{timestampValue:x.toISOString()};if(Array.isArray(x))return{arrayValue:x.length?{values:x.map(toV)}:{}};
+  if(typeof x==='boolean')return{booleanValue:x};if(typeof x==='number')return Number.isInteger(x)?{integerValue:String(x)}:{doubleValue:x};if(typeof x==='object')return{mapValue:{fields:toF(x)}};return{stringValue:String(x)}}
+function toF(o){const f={};for(const k in o)f[k]=toV(o[k]);return f}
+function fromV(v){if('stringValue'in v)return v.stringValue;if('integerValue'in v)return+v.integerValue;if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;
+  if('timestampValue'in v)return new Date(v.timestampValue).getTime();if('nullValue'in v)return null;if('arrayValue'in v)return(v.arrayValue.values||[]).map(fromV);if('mapValue'in v)return fromF(v.mapValue.fields||{});return null}
+function fromF(f){const o={};for(const k in f||{})o[k]=fromV(f[k]);return o}
+const mask=keys=>keys.map(k=>'&updateMask.fieldPaths='+k).join('');
+async function patchLic(cid,obj){await fs('PATCH','licenses/'+cid,{fields:toF(obj)},mask(Object.keys(obj))+'&currentDocument.exists=true')}
+
+/* ---------- login ---------- */
+function loginView(){
+  $('hbtn').innerHTML='';$('hsub').textContent='v'+ADMIN_VERSION;
+  $('app').innerHTML=`<div class="gate"><div style="text-align:center;margin-bottom:14px"><img src="${ENTRIX_LOGO}" alt="ENTRIX" style="height:64px;width:auto"></div><div class="panel"><h3 style="color:var(--navy);margin-bottom:10px">Admin login</h3>
+  ${FIREBASE_PROJECT&&FIREBASE_API_KEY?'':'<div class="info" style="margin-bottom:8px;color:var(--red)">Fill FIREBASE_PROJECT and FIREBASE_API_KEY at the top of admin.html.</div>'}
+  <div class="f"><label>Admin email</label><input id="aE" type="email" value="${esc(A.email)}"></div>
+  <div class="f"><label>Password</label><input id="aP" type="password" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+  <div class="acts"><button class="amb" id="aGo" onclick="doAdminLogin()">Login</button></div></div></div>`}
+async function doAdminLogin(){
+  $('aGo').disabled=true;
+  try{const j=await authCall('signInWithPassword',{email:v('aE'),password:$('aP').value,returnSecureToken:true});
+    A={refresh:j.refreshToken,email:v('aE'),uid:j.localId};AT={t:j.idToken,exp:Date.now()+(+j.expiresIn||3600)*1000};saveA();await loadAll()}
+  catch(e){$('aGo').disabled=false;toast(/INVALID|NOT_FOUND/.test(e.message)?'Wrong email or password':e.message)}}
+function logoutAdmin(){A={refresh:null,email:A.email};AT={t:null,exp:0};saveA();loginView()}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  $('app').innerHTML='<div class="empty">Loading clients…</div>';
+  try{let out=[],tok='';
+    do{const j=await fs('GET','licenses',null,'&pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''));
+      (j.documents||[]).forEach(d=>out.push(Object.assign(fromF(d.fields),{cid:d.name.split('/').pop()})));tok=j.nextPageToken||''}while(tok);
+    try{const c=await fs('GET','config/app');if(c)CFG=Object.assign(CFG,fromF(c.fields))}catch(e){}
+    CL=out;render()}
+  catch(e){if(e.message==='NO_LOGIN')return loginView();$('app').innerHTML=`<div class="empty">${esc(e.message)}<br><br><button onclick="loadAll()">Retry</button> <button class="ghost" onclick="logoutAdmin()">Logout</button></div>`}
+}
+const days=c=>Math.ceil((c.expiry-Date.now())/864e5);
+function status(c){if(c.blocked)return['blk','Blocked'];const d=days(c);if(d<=0)return['exp','Expired'];if(d<=7)return['soon',(c.plan==='paid'?'Paid':'Trial')+' · '+d+'d left'];return c.plan==='paid'?['paid','Paid']:['trial','Trial']}
+const paidTotal=c=>(c.history||[]).reduce((s,h)=>s+(+h.amount||0),0);
+const allPays=()=>CL.flatMap(c=>(c.history||[]).map(h=>Object.assign({c},h)));
+function match(c){const d=days(c);
+  if(fil==='paid'&&!(c.plan==='paid'&&d>0&&!c.blocked))return false;if(fil==='trial'&&!(c.plan==='trial'&&d>0&&!c.blocked))return false;
+  if(fil==='soon'&&!(d>0&&d<=7&&!c.blocked))return false;if(fil==='exp'&&!(d<=0&&!c.blocked))return false;if(fil==='blk'&&!c.blocked)return false;
+  if(q){const k=q.toLowerCase();if(!(c.company+' '+c.owner+' '+c.phone+' '+c.city).toLowerCase().includes(k))return false}return true}
+
+function render(){
+  $('hsub').textContent=A.email+' · v'+ADMIN_VERSION;
+  $('hbtn').innerHTML='<button class="ghost sm" onclick="loadAll()">⟳</button> <button class="ghost sm" onclick="settingsForm()">⚙</button> <button class="ghost sm" onclick="logoutAdmin()">Logout</button>';
+  const act=CL.filter(c=>!c.blocked&&days(c)>0),ym=todayISO().slice(0,7);
+  const k={all:CL.length,paid:act.filter(c=>c.plan==='paid').length,trial:act.filter(c=>c.plan==='trial').length,soon:act.filter(c=>days(c)<=7).length,
+    exp:CL.filter(c=>!c.blocked&&days(c)<=0).length,blk:CL.filter(c=>c.blocked).length};
+  const ps=allPays(),revM=ps.filter(h=>(h.date||'').startsWith(ym)).reduce((s,h)=>s+(+h.amount||0),0),revT=ps.reduce((s,h)=>s+(+h.amount||0),0);
+  let rows=CL.filter(match).sort((a,b)=>a.expiry-b.expiry);
+  $('app').innerHTML=`
+  <div class="kpis">
+   <div class="kpi" onclick="fil='all';render()"><div class="n">${k.all}</div><div class="l">Clients</div></div>
+   <div class="kpi g" onclick="fil='paid';render()"><div class="n">${k.paid}</div><div class="l">Paid active</div></div>
+   <div class="kpi" onclick="fil='trial';render()"><div class="n">${k.trial}</div><div class="l">On trial</div></div>
+   <div class="kpi a" onclick="fil='soon';render()"><div class="n">${k.soon}</div><div class="l">Expiring ≤7d</div></div>
+   <div class="kpi r" onclick="fil='exp';render()"><div class="n">${k.exp}</div><div class="l">Expired</div></div>
+   <div class="kpi" onclick="fil='blk';render()"><div class="n">${k.blk}</div><div class="l">Blocked</div></div>
+   <div class="kpi g" onclick="payList()"><div class="n" style="font-size:16px">${inr(revM)}</div><div class="l">Received this month</div></div>
+   <div class="kpi g" onclick="payList()"><div class="n" style="font-size:16px">${inr(revT)}</div><div class="l">Total received</div></div>
+  </div>
+  <div class="tools">
+   <select onchange="fil=this.value;render()">${[['all','All clients'],['paid','Paid active'],['trial','On trial'],['soon','Expiring ≤7 days'],['exp','Expired'],['blk','Blocked']].map(([a,b])=>`<option value="${a}" ${fil===a?'selected':''}>${b}</option>`).join('')}</select>
+   <input id="qIn" placeholder="Search company / owner / mobile / city" value="${esc(q)}" oninput="q=this.value;render();const e=$('qIn');e.focus();e.setSelectionRange(e.value.length,e.value.length)">
+   <button class="amb" onclick="newForm()">+ New client</button>
+   <button class="ghost" onclick="payList()">Payments</button>
+   <button class="ghost" onclick="exportClients()">CSV</button>
+  </div>
+  <div class="sub" style="margin:-2px 0 8px">Free trial: <b>${CFG.allowSignup?CFG.trialDays+' days':'self-registration OFF'}</b> · <a href="#" onclick="settingsForm();return false">change</a></div>
+  ${rows.length?`<div class="scroll"><table><tr><th>Company</th><th>Status</th><th>Valid till</th><th>Last active</th><th class="r">Units / Booked</th><th class="r">Paid to ENTRIX</th></tr>
+  ${rows.map(c=>{const[s,t]=status(c),u=c.usage||{};return`<tr class="click" onclick="detail('${c.cid}')"><td><b>${esc(c.company)}</b><div class="sub">${esc(c.owner)} · ${esc(c.phone)}${c.city?' · '+esc(c.city):''}</div></td>
+   <td><span class="tag t-${s}">${t}</span></td><td class="nw">${dt(c.expiry)}</td><td class="nw">${ago(c.lastSeen)}</td><td class="r">${u.units??'-'} / ${u.booked??'-'}</td><td class="r">${inr(paidTotal(c))}</td></tr>`}).join('')}</table></div>`:'<div class="empty">No clients here.</div>'}`;
+}
+
+/* ---------- client detail ---------- */
+const C=cid=>CL.find(c=>c.cid===cid);
+function detail(cid){const c=C(cid),[s,t]=status(c),u=c.usage||{},h=[...(c.history||[])].reverse();
+  openOv(`<h3>${esc(c.company)}<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  <div class="info"><span class="k">Owner:</span> ${esc(c.owner)} · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>${c.city?' · '+esc(c.city):''}<br>
+  <span class="k">Status:</span> <span class="tag t-${s}">${t}</span> · <span class="k">Valid till:</span> <b>${dt(c.expiry)}</b> (${days(c)>0?days(c)+' days left':'expired '+(-days(c))+' days ago'})<br>
+  <span class="k">Registered:</span> ${dt(c.created)} · <span class="k">Last active:</span> ${ago(c.lastSeen)}${u.ver?' · app v'+esc(u.ver):''}<br>
+  <span class="k">Usage:</span> ${u.projects??0} projects · ${u.units??0} units · ${u.booked??0} booked · ${u.users??0} users<br>
+  <span class="k">Their bookings:</span> ${inr(u.value)} value · ${inr(u.received)} received${c.note?`<br><span class="k">Note:</span> ${esc(c.note)}`:''}</div>
+  <div class="acts" style="justify-content:flex-start">
+   <button class="green" onclick="extendForm('${cid}')">Extend + record payment</button>
+   <button class="ghost" onclick="dateForm('${cid}')">Set end date</button>
+   <button class="ghost" onclick="toggleBlock('${cid}')">${c.blocked?'Unblock':'Block'}</button>
+   <button class="ghost" onclick="resetForm('${cid}')">Reset password</button>
+   <button class="ghost" onclick="noteForm('${cid}')">Note</button>
+   <button class="ghost" onclick="viewData('${cid}')">View their data</button>
+   <a class="btn ghost" target="_blank" rel="noopener" href="${wa(c.phone,`Namaste ${c.owner}, your ENTRIX Property Booking ${c.plan==='trial'?'free trial':'subscription'} for ${c.company} ${days(c)>0?'ends on '+dt(c.expiry):'expired on '+dt(c.expiry)}. Please renew to continue adding bookings and payments. – ENTRIX Innovation, 95525 52667`)}">WhatsApp reminder</a>
+  </div>
+  <h4>Payment history (${inr(paidTotal(c))})</h4>
+  ${h.length?`<div class="scroll"><table><tr><th>Date</th><th>Period</th><th>Mode / Ref</th><th class="r">Amount</th></tr>${h.map(x=>`<tr><td class="nw">${esc(x.date)}</td><td>${x.months?x.months+' mo':''}${x.to?'<div class="sub">to '+dt(x.to)+'</div>':''}</td><td>${esc(x.mode||'')} ${esc(x.ref||'')}${x.note?'<div class="sub">'+esc(x.note)+'</div>':''}</td><td class="r">${inr(x.amount)}</td></tr>`).join('')}</table></div>`:'<div class="sub">No payments yet.</div>'}`)}
+function addMonths(ms,m){const d=new Date(ms);const day=d.getDate();d.setMonth(d.getMonth()+m);if(d.getDate()<day)d.setDate(0);return d.getTime()}
+function extendForm(cid){const c=C(cid),from=Math.max(c.expiry,Date.now());
+  openOv(`<h3>Extend · ${esc(c.company)}<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="info" style="margin-bottom:8px">Extends from <b>${dt(from)}</b> (${c.expiry>Date.now()?'current end date':'today, as it has expired'}).</div>
+  <div class="two"><div class="f"><label>Period</label><select id="eM" onchange="$('eTo').textContent=dt(addMonths(${from},+this.value))">${[1,3,6,12,24].map(m=>`<option value="${m}" ${m===12?'selected':''}>${m} month${m>1?'s':''}</option>`).join('')}</select></div>
+  <div class="f"><label>New end date</label><div style="padding:9px 0"><b id="eTo">${dt(addMonths(from,12))}</b></div></div></div>
+  <div class="two"><div class="f"><label>Amount received (₹)</label><input id="eA" type="number" inputmode="decimal"></div><div class="f"><label>Date received</label><input id="eD" type="date" value="${todayISO()}"></div></div>
+  <div class="two"><div class="f"><label>Mode</label><select id="eMo">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div><div class="f"><label>UTR / Cheque / Ref</label><input id="eR"></div></div>
+  <div class="f"><label>Note</label><input id="eN" placeholder="e.g. Invoice no., discount"></div>
+  <div class="acts"><button class="green" id="eGo" onclick="doExtend('${cid}')">Save</button></div>`)}
+async function doExtend(cid){const c=C(cid),m=+v('eM'),from=Math.max(c.expiry,Date.now()),to=addMonths(from,m);
+  $('eGo').disabled=true;
+  const h=[...(c.history||[]).map(x=>Object.assign({},x,{from:x.from?new Date(x.from):null,to:x.to?new Date(x.to):null})),{date:v('eD')||todayISO(),months:m,amount:+v('eA')||0,mode:v('eMo'),ref:v('eR'),note:v('eN'),from:new Date(from),to:new Date(to),by:A.email}];
+  try{await patchLic(cid,{expiry:new Date(to),plan:'paid',history:h});Object.assign(c,{expiry:to,plan:'paid',history:h.map(x=>Object.assign({},x,{from:+x.from||x.from,to:+x.to||x.to}))});render();detail(cid);toast('Extended till '+dt(to))}
+  catch(e){$('eGo').disabled=false;toast(e.message)}}
+function dateForm(cid){const c=C(cid);
+  openOv(`<h3>Set end date<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="two"><div class="f"><label>Valid till</label><input id="sD" type="date" value="${new Date(c.expiry).toISOString().slice(0,10)}"></div><div class="f"><label>Plan</label><select id="sP"><option value="trial">Trial</option><option value="paid" ${c.plan==='paid'?'selected':''}>Paid</option></select></div></div>
+  <div class="info">Use this to correct a date or give extra free days. Payments are recorded with “Extend + record payment”.</div>
+  <div class="acts"><button onclick="doDate('${cid}')">Save</button></div>`)}
+async function doDate(cid){const c=C(cid),d=v('sD');if(!d)return toast('Pick a date');const ms=new Date(d+'T23:59:00').getTime();
+  try{await patchLic(cid,{expiry:new Date(ms),plan:v('sP')});Object.assign(c,{expiry:ms,plan:v('sP')});render();detail(cid);toast('Saved')}catch(e){toast(e.message)}}
+function toggleBlock(cid){const c=C(cid);
+  confirmBox(c.blocked?`Unblock <b>${esc(c.company)}</b>?`:`Block <b>${esc(c.company)}</b>? Their app becomes view-only immediately.`,async()=>{
+    try{await patchLic(cid,{blocked:!c.blocked});c.blocked=!c.blocked;render();detail(cid);toast(c.blocked?'Blocked':'Unblocked')}catch(e){toast(e.message)}},c.blocked?'Unblock':'Block',c.blocked?'green':'red')}
+function noteForm(cid){const c=C(cid);openOv(`<h3>Note<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3><div class="f"><textarea id="nT" rows="4">${esc(c.note||'')}</textarea></div><div class="acts"><button onclick="doNote('${cid}')">Save</button></div>`)}
+async function doNote(cid){const c=C(cid);try{await patchLic(cid,{note:v('nT')});c.note=v('nT');detail(cid)}catch(e){toast(e.message)}}
+const rndPw=()=>Math.random().toString(36).slice(2,6)+Math.floor(1000+Math.random()*9000);
+function resetForm(cid){const c=C(cid);
+  openOv(`<h3>Reset password<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+  <div class="info" style="margin-bottom:8px">Sets a new company login password for <b>${esc(c.phone)}</b>. All their phones must log in again. Data is not touched.</div>
+  <div class="f"><label>New password (min 6)</label><input id="rP" value="${rndPw()}"></div>
+  <div class="acts"><button class="red" id="rGo" onclick="doReset('${cid}')">Reset</button></div>`)}
+async function doReset(cid){const c=C(cid),pw=v('rP');if(pw.length<6)return toast('Min 6 characters');$('rGo').disabled=true;
+  try{const email=c.phone+'.'+Math.random().toString(36).slice(2,6)+'@'+MAIL_DOMAIN;
+    const j=await authCall('signUp',{email,password:pw,returnSecureToken:true});
+    await patchLic(cid,{uids:[j.localId]});
+    await fs('PATCH','logins/'+c.phone,{fields:toF({email,cid})});
+    c.uids=[j.localId];
+    openOv(`<h3>Password reset</h3><div class="info">Login mobile: <b>${esc(c.phone)}</b><br>New password: <b>${esc(pw)}</b></div>
+    <div class="acts"><button class="ghost" onclick="detail('${cid}')">Back</button><a class="btn green" target="_blank" rel="noopener" href="${wa(c.phone,`ENTRIX Property Booking – your password has been reset.\nLogin mobile: ${c.phone}\nNew password: ${pw}\nApp: ${APP_URL}\nPlease change it in More → Subscription & company login.`)}">Send on WhatsApp</a></div>`)}
+  catch(e){$('rGo').disabled=false;toast(e.message)}}
+async function viewData(cid){const c=C(cid);openOv('<div class="empty">Loading…</div>');
+  try{const j=await fs('GET','companies/'+cid);if(!j)return openOv(`<h3>${esc(c.company)}<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3><div class="empty">No data yet.</div>`);
+    const d=JSON.parse(j.fields.data.stringValue),al=a=>(a||[]).filter(x=>!x.deleted),bk=al(d.bookings).filter(b=>b.status==='active'),pay=al(d.payments);
+    const rows=al(d.buildings).map(l=>{const us=al(d.flats).filter(p=>p.layoutId===l.id),ids=new Set(us.map(p=>p.id)),b=bk.filter(x=>ids.has(x.plotId)),bid=new Set(b.map(x=>x.id));
+      return{l,n:us.length,b:b.length,val:b.reduce((s,x)=>s+(+x.amount||0),0),rec:pay.filter(y=>bid.has(y.bookingId)).reduce((s,y)=>s+(+y.amount||0),0)}});
+    openOv(`<h3>${esc(c.company)} – data<button class="ghost sm" onclick="detail('${cid}')">‹ Back</button></h3>
+    <div class="info" style="margin-bottom:8px">Read-only view. Last saved ${j.updateTime?new Date(j.updateTime).toLocaleString('en-IN'):'-'}.</div>
+    <div class="scroll"><table><tr><th>Project</th><th class="r">Units</th><th class="r">Booked</th><th class="r">Value</th><th class="r">Received</th></tr>${rows.map(x=>`<tr><td>${esc(x.l.name)}<div class="sub">${x.l.kind==='plot'?'Layout':'Building'}</div></td><td class="r">${x.n}</td><td class="r">${x.b}</td><td class="r">${inr(x.val)}</td><td class="r">${inr(x.rec)}</td></tr>`).join('')||'<tr><td colspan="5">No projects</td></tr>'}</table></div>
+    <h4>Users</h4><div class="info">${al(d.users).map(u=>`${esc(u.name)} (${u.role==='owner'?'Owner':'Sales'})${u.active===false?' – blocked':''}`).join('<br>')}</div>
+    <h4>Recent activity</h4><div class="info">${(d.log||[]).slice(-12).reverse().map(x=>`${new Date(x.t).toLocaleDateString('en-IN')} · ${esc(x.by)}: ${esc(x.msg)}`).join('<br>')||'-'}</div>`)}
+  catch(e){toast(e.message);detail(cid)}}
+
+/* ---------- new client (made by ENTRIX) ---------- */
+function newForm(){
+  openOv(`<h3>New client<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  <div class="f"><label>Company name *</label><input id="nCo"></div>
+  <div class="two"><div class="f"><label>Owner name *</label><input id="nOw"></div><div class="f"><label>City</label><input id="nCi"></div></div>
+  <div class="two"><div class="f"><label>Mobile (login) *</label><input id="nMo" type="tel" inputmode="numeric"></div><div class="f"><label>Password *</label><input id="nPw" value="${rndPw()}"></div></div>
+  <div class="two"><div class="f"><label>Owner PIN in app</label><input id="nPin" value="1234" inputmode="numeric" maxlength="6"></div><div class="f"><label>Plan</label><select id="nPl" onchange="$('nPay').style.display=this.value==='trial'?'none':''"><option value="trial">Free trial ${CFG.trialDays} days</option><option value="1">Paid 1 month</option><option value="3">Paid 3 months</option><option value="6">Paid 6 months</option><option value="12" selected>Paid 12 months</option></select></div></div>
+  <div id="nPay"><div class="two"><div class="f"><label>Amount received (₹)</label><input id="nAm" type="number" inputmode="decimal"></div><div class="f"><label>Mode</label><select id="nMd">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div></div>
+  <div class="f"><label>UTR / Ref</label><input id="nRf"></div></div>
+  <div class="acts"><button class="amb" id="nGo" onclick="doNew()">Create client</button></div>`)}
+async function doNew(){
+  const co=v('nCo'),ow=v('nOw'),m=mob10(v('nMo')),pw=v('nPw'),pin=v('nPin')||'1234',pl=v('nPl');
+  if(!co||!ow||!m)return toast('Company, owner and a valid mobile are needed');if(pw.length<6)return toast('Password min 6');if(!/^\d{4,6}$/.test(pin))return toast('PIN 4–6 digits');
+  $('nGo').disabled=true;
+  try{
+    const ex=await fetch(`${FSB()}/logins/${m}?key=${FIREBASE_API_KEY}`);if(ex.status===200)throw new Error('This mobile is already registered');
+    const email=m+'@'+MAIL_DOMAIN;let j;
+    try{j=await authCall('signUp',{email,password:pw,returnSecureToken:true})}catch(e){if(!/EMAIL_EXISTS/.test(e.message))throw e;
+      const e2=m+'.'+Math.random().toString(36).slice(2,6)+'@'+MAIL_DOMAIN;j=await authCall('signUp',{email:e2,password:pw,returnSecureToken:true});j.email=e2}
+    const cid=j.localId,mail=j.email||email,now=Date.now(),paid=pl!=='trial',to=paid?addMonths(now,+pl):now+CFG.trialDays*864e5;
+    const hist=paid?[{date:todayISO(),months:+pl,amount:+v('nAm')||0,mode:v('nMd'),ref:v('nRf'),note:'New client',from:new Date(now),to:new Date(to),by:A.email}]:[];
+    await fs('PATCH','licenses/'+cid,{fields:toF({uids:[cid],company:co,owner:ow,phone:m,city:v('nCi'),plan:paid?'paid':'trial',expiry:new Date(to),blocked:false,created:new Date(),history:hist,note:'Created by ENTRIX',lastSeen:null,usage:{}})},'&currentDocument.exists=false');
+    await fs('PATCH','logins/'+m,{fields:toF({email:mail,cid})},'&currentDocument.exists=false');
+    const t=Date.now(),id=()=>t.toString(36)+Math.random().toString(36).slice(2,7);
+    const data={company:{name:co,addr:v('nCi'),phone:m,updatedAt:t},users:[{id:id(),name:ow,role:'owner',pin,mobile:m,active:true,updatedAt:t}],buildings:[],flats:[],bookings:[],payments:[],log:[{id:id(),t,by:'ENTRIX',msg:'Account created by ENTRIX',updatedAt:t}]};
+    await fs('PATCH','companies/'+cid,{fields:{data:{stringValue:JSON.stringify(data)},savedAt:{timestampValue:new Date().toISOString()},company:{stringValue:co}}},'&currentDocument.exists=false');
+    await loadAll();
+    openOv(`<h3>Client created</h3><div class="info"><b>${esc(co)}</b><br>Login mobile: <b>${m}</b><br>Password: <b>${esc(pw)}</b><br>Owner PIN: <b>${esc(pin)}</b><br>Valid till: ${dt(to)}</div>
+    <div class="acts"><button class="ghost" onclick="closeOv()">Close</button><a class="btn green" target="_blank" rel="noopener" href="${wa(m,`Welcome to ENTRIX Property Booking!\nCompany: ${co}\nApp: ${APP_URL}\nLogin mobile: ${m}\nPassword: ${pw}\nOwner PIN: ${pin}\nValid till: ${dt(to)}\n– ENTRIX Innovation, 95525 52667`)}">Send on WhatsApp</a></div>`)}
+  catch(e){$('nGo').disabled=false;toast(e.message)}}
+
+/* ---------- settings ---------- */
+function settingsForm(){
+  openOv(`<h3>Settings<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  <div class="f"><label>Self-registration from the app</label><select id="cS" onchange="$('cDw').style.opacity=this.value==='1'?1:.5"><option value="1">ON – anyone can register and get a free trial</option><option value="0" ${CFG.allowSignup?'':'selected'}>OFF – only ENTRIX creates clients</option></select></div>
+  <div class="f" id="cDw" style="opacity:${CFG.allowSignup?1:.5}"><label>Free trial days for new registrations</label><input id="cD" type="number" inputmode="numeric" min="1" max="90" value="${CFG.trialDays}"></div>
+  <div class="info">Applies to new registrations only. To change one client's trial, open the client → Set end date.</div>
+  <div class="acts"><button class="amb" id="cGo" onclick="saveSettings()">Save</button></div>`)}
+async function saveSettings(){const d=parseInt(v('cD'));if(!(d>=1&&d<=90))return toast('Trial days must be 1 to 90');
+  $('cGo').disabled=true;const c={trialDays:d,allowSignup:v('cS')==='1',updated:new Date(),by:A.email};
+  try{await fs('PATCH','config/app',{fields:toF(c)});CFG=Object.assign(CFG,{trialDays:d,allowSignup:c.allowSignup});closeOv();render();toast('Settings saved')}
+  catch(e){$('cGo').disabled=false;toast(e.message)}}
+
+/* ---------- payments & export ---------- */
+function payList(){const ps=allPays().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  openOv(`<h3>Payments received (${inr(ps.reduce((s,h)=>s+(+h.amount||0),0))})<button class="ghost sm" onclick="closeOv()">✕</button></h3>
+  ${ps.length?`<div class="scroll"><table><tr><th>Date</th><th>Client</th><th>Mode / Ref</th><th class="r">Amount</th></tr>${ps.map(h=>`<tr class="click" onclick="detail('${h.c.cid}')"><td class="nw">${esc(h.date)}</td><td>${esc(h.c.company)}<div class="sub">${h.months?h.months+' months':''}</div></td><td>${esc(h.mode||'')} ${esc(h.ref||'')}</td><td class="r">${inr(h.amount)}</td></tr>`).join('')}</table></div>`:'<div class="empty">No payments yet.</div>'}
+  <div class="acts"><button class="ghost" onclick="exportPays()">CSV</button></div>`)}
+function csv(rows,name){const s=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+s],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function exportClients(){csv([['Company','Owner','Mobile','City','Plan','Status','Valid till','Registered','Last active','Projects','Units','Booked','Paid to ENTRIX','Note'],...CL.map(c=>{const u=c.usage||{};return[c.company,c.owner,c.phone,c.city,c.plan,status(c)[1],dt(c.expiry),dt(c.created),c.lastSeen?dt(c.lastSeen):'',u.projects,u.units,u.booked,paidTotal(c),c.note]})],'booking-board-clients.csv')}
+function exportPays(){csv([['Date','Company','Mobile','Months','Amount','Mode','Ref','Note','Period to'],...allPays().map(h=>[h.date,h.c.company,h.c.phone,h.months,h.amount,h.mode,h.ref,h.note,h.to?dt(h.to):''])],'booking-board-payments.csv')}
+
+$('hlogo').src=ENTRIX_LOGO;
+if(A.refresh)loadAll();else loginView();
+</script>
+</body>
+</html>
